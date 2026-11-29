@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteNest · Log in</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="auth">
+    <div class="auth-side">
+      <div class="brand"><span class="logo">N</span> NoteNest</div>
+      <h1>Your thoughts,<br>beautifully organised.</h1>
+      <p>Notes, checklists, deadlines and a focus timer, all in one clean workspace.</p>
+      <ul>
+        <li>Markdown editor with live preview and autosave</li>
+        <li>Dashboard with activity chart and writing streak</li>
+        <li>Share any note with a public link</li>
+        <li>Command palette (Ctrl + K) and 4 themes</li>
+      </ul>
+    </div>
+
+    <div class="auth-form-wrap">
+      <div class="auth-card">
+        <div class="seg" id="auth-tabs">
+          <button class="on" data-tab="login" type="button">Log in</button>
+          <button data-tab="register" type="button">Create account</button>
+        </div>
+
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="muted" id="auth-sub">Log in to see your notes.</p>
+
+        <form id="auth-form">
+          <label id="name-field" class="field hidden">Name
+            <input type="text" id="name" placeholder="Your name" maxlength="60">
+          </label>
+          <label class="field">Email
+            <input type="email" id="email" placeholder="you@example.com" required>
+          </label>
+          <label class="field">Password
+            <input type="password" id="password" placeholder="At least 6 characters" required>
+          </label>
+          <p id="auth-error" class="error"></p>
+          <button class="btn primary wide" id="auth-btn" type="submit">Log in</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = "login";
+    const $ = (id) => document.getElementById(id);
+
+    function setMode(m) {
+      mode = m;
+      document.querySelectorAll("#auth-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === m));
+      $("name-field").classList.toggle("hidden", m === "login");
+      $("auth-title").textContent = m === "login" ? "Welcome back" : "Create your account";
+      $("auth-sub").textContent = m === "login" ? "Log in to see your notes." : "It takes less than a minute.";
+      $("auth-btn").textContent = m === "login" ? "Log in" : "Create account";
+      $("auth-error").textContent = "";
+    }
+
+    document.querySelectorAll("#auth-tabs button").forEach((b) =>
+      b.addEventListener("click", () => setMode(b.dataset.tab))
+    );
+
+    $("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("auth-error").textContent = "";
+      const body = { email: $("email").value, password: $("password").value };
+      if (mode === "register") body.name = $("name").value;
+
+      try {
+        const res = await fetch(mode === "login" ? "/api/login" : "/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong");
+        location.href = "/";
+      } catch (err) {
+        $("auth-error").textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>

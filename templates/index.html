@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteNest</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="logo">N</span> NoteNest</div>
+
+      <button class="new-btn" id="new-btn" data-icon="plus">New note <kbd>N</kbd></button>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="dashboard" data-icon="dashboard">Dashboard</button>
+        <button class="nav-item" data-view="all" data-icon="notes">All notes<em id="c-all">0</em></button>
+        <button class="nav-item" data-view="pinned" data-icon="pin">Pinned<em id="c-pinned">0</em></button>
+        <button class="nav-item" data-view="due" data-icon="clock">Deadlines<em id="c-due">0</em></button>
+        <button class="nav-item" data-view="archive" data-icon="archive">Archive<em id="c-archive">0</em></button>
+        <button class="nav-item" data-view="trash" data-icon="trash">Trash<em id="c-trash">0</em></button>
+      </nav>
+
+      <div class="side-title">Categories</div>
+      <div class="cats" id="cats"></div>
+
+      <div class="side-title">Tags</div>
+      <div class="tags" id="tag-bar"></div>
+
+      <div class="side-bottom">
+        <div class="timer">
+          <div class="timer-top"><span data-icon="timer"></span><span id="timer-mode">Focus</span><small id="timer-sessions"></small></div>
+          <div class="timer-time" id="timer-time">25:00</div>
+          <div class="timer-btns">
+            <button class="mini primary" id="timer-toggle">Start</button>
+            <button class="mini" id="timer-reset">Reset</button>
+            <button class="mini" id="timer-switch">Break</button>
+          </div>
+        </div>
+
+        <div class="user">
+          <span class="avatar" id="avatar"></span>
+          <span class="user-name" id="user-name"></span>
+          <button class="icon-btn" id="logout-btn" data-icon="logout" title="Log out"></button>
+        </div>
+      </div>
+    </aside>
+    <div class="scrim hidden" id="scrim"></div>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" data-icon="menu" title="Menu"></button>
+
+        <div class="search">
+          <span data-icon="search"></span>
+          <input id="search" type="text" placeholder="Search notes…  (press /)">
+          <kbd>Ctrl K</kbd>
+        </div>
+
+        <select id="sort" title="Sort">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="due">Due date</option>
+          <option value="az">Title A–Z</option>
+        </select>
+        <button class="icon-btn bordered" id="layout-btn" title="Grid / list"></button>
+        <button class="icon-btn bordered" id="export-btn" data-icon="download" title="Download backup"></button>
+        <button class="icon-btn bordered" id="import-btn" data-icon="upload" title="Import backup"></button>
+        <input type="file" id="import-file" accept=".json" class="hidden">
+        <select id="theme" title="Theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="forest">Forest</option>
+          <option value="sunset">Sunset</option>
+        </select>
+      </header>
+
+      <section id="dashboard"></section>
+
+      <section id="notes-view" class="hidden">
+        <div class="view-head">
+          <h2 id="view-title">All notes</h2>
+          <div id="view-sub" class="view-sub"></div>
+          <button id="empty-trash" class="btn danger hidden">Empty trash</button>
+        </div>
+        <div id="notes-list" class="notes-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== Note editor ===== -->
+  <div class="modal hidden" id="editor">
+    <div class="editor-card">
+      <div class="editor-head">
+        <input id="title" type="text" placeholder="Untitled note" maxlength="150">
+        <span id="save-status" class="status">Saved</span>
+        <button class="icon-btn" id="close-editor" data-icon="x" title="Close (Esc)"></button>
+      </div>
+
+      <div class="editor-meta">
+        <select id="category">
+          <option>General</option>
+          <option>Study</option>
+          <option>Work</option>
+          <option>Personal</option>
+          <option>Ideas</option>
+        </select>
+        <input id="tags" type="text" placeholder="tags, separated, by commas" maxlength="120">
+        <label class="date-label">Due <input type="date" id="due"></label>
+        <div class="color-picker">
+          <label class="swatch c-blue"><input type="radio" name="color" value="blue" checked><span></span></label>
+          <label class="swatch c-green"><input type="radio" name="color" value="green"><span></span></label>
+          <label class="swatch c-yellow"><input type="radio" name="color" value="yellow"><span></span></label>
+          <label class="swatch c-red"><input type="radio" name="color" value="red"><span></span></label>
+          <label class="swatch c-purple"><input type="radio" name="color" value="purple"><span></span></label>
+        </div>
+      </div>
+
+      <div class="md-toolbar">
+        <button data-md="bold" title="Bold"><b>B</b></button>
+        <button data-md="italic" title="Italic"><i>I</i></button>
+        <button data-md="heading" title="Heading">H</button>
+        <button data-md="ul" title="Bullet list">• List</button>
+        <button data-md="task" title="Checklist">☑ Task</button>
+        <button data-md="quote" title="Quote">❝</button>
+        <button data-md="code" title="Code">&lt;/&gt;</button>
+        <button data-md="link" title="Link">Link</button>
+        <span class="spacer"></span>
+        <div class="seg small" id="pane-toggle">
+          <button class="on" data-pane="write">Write</button>
+          <button data-pane="preview">Preview</button>
+        </div>
+      </div>
+
+      <div class="editor-body pane-write" id="editor-body">
+        <textarea id="content" placeholder="Start writing… Markdown is supported (# heading, **bold**, - [ ] task)"></textarea>
+        <div class="md preview" id="preview"></div>
+      </div>
+
+      <div class="editor-foot">
+        <span id="word-count" class="muted">0 words</span>
+        <div class="foot-actions">
+          <button class="btn" id="share-btn"><span data-icon="share"></span><span id="share-label">Share</span></button>
+          <button class="btn hidden" id="unshare-btn">Stop sharing</button>
+          <button class="btn" id="md-btn" data-icon="download">.md</button>
+          <button class="btn danger" id="trash-btn" data-icon="trash">Trash</button>
+          <button class="btn primary" id="done-btn">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Command palette ===== -->
+  <div class="modal top hidden" id="palette">
+    <div class="palette-card">
+      <input id="palette-input" type="text" placeholder="Type a command or search your notes…" autocomplete="off">
+      <div id="palette-list"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>window.USER = {{ user|tojson }};</script>
+  <script src="{{ url_for('static', filename='md.js') }}"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

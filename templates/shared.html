@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ note.title if note else 'Not found' }} · NoteNest</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "light"; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="shared-body">
+  {% if note %}
+  <article class="shared-card">
+    <div class="shared-meta">Shared from NoteNest · by {{ note.name }} · {{ note.updated_at }}</div>
+    <h1 id="s-title"></h1>
+    <div class="md" id="s-body"></div>
+  </article>
+  <script src="{{ url_for('static', filename='md.js') }}"></script>
+  <script>
+    const NOTE = {{ note|tojson }};
+    document.getElementById("s-title").textContent = NOTE.title;
+    document.getElementById("s-body").innerHTML = renderMarkdown(NOTE.content);
+  </script>
+  {% else %}
+  <article class="shared-card">
+    <h1>Link not found</h1>
+    <p class="muted">This note is private or the owner stopped sharing it.</p>
+  </article>
+  {% endif %}
+</body>
+</html>
